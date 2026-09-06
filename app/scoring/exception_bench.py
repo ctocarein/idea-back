@@ -79,6 +79,7 @@ async def _score_case(provider: LLMProvider, case: dict, *, n_passes: int) -> Ca
             AXES,
             category=case.get("category", "commerce"),
             archetype=case.get("archetype", "digital"),
+            stage=case.get("stage"),  # absent du corpus actuel → non renseigné, pas supposé
             description=case.get("description"),
             answers=case.get("answers") or {},
             perspective=perspective,

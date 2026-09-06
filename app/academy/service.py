@@ -371,10 +371,14 @@ class AcademyService:
         # Contexte projet (catégorie/archétype) pour calibrer comme le diagnostic.
         project_title, sector, project_id = await self._get_project_context(ctx)
         archetype = "field"
+        stage: str | None = None
         if project_id is not None and self.projects is not None:
             p = await self.projects.get_by_id(project_id)
             if p is not None:
                 archetype = p.archetype.value
+                # Même cadrage qu'au diagnostic : un re-score d'axe doit être lu au même
+                # stade, sinon la boucle Workshop mesure un écart qu'elle a elle-même créé.
+                stage = p.stage.value
 
         # Score AVANT = score effectif courant (re-score précédent, sinon radar).
         before = gs.axis_score_after
@@ -392,6 +396,7 @@ class AcademyService:
                 [axis],
                 category=sector or "generic",
                 archetype=archetype,
+                stage=stage,
                 description=project_title,
                 answers=gs.form_data,
                 perspective=k,

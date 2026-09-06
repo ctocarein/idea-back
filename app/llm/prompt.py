@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import json
 
+from app.core.project_stage import STAGE_EXPECTATIONS, ProjectStage
 from app.inconsistencies.dedup import InconsistencyType
 
-PROMPT_VERSION = "scoring-v3"  # v3 : scoring honnête (« à compléter » au lieu d'inventer)
+PROMPT_VERSION = "scoring-v4"  # v4 : le stade est transmis (D7/D11 lues à l'aune du stade)
 REPORT_PROMPT_VERSION = "report-v1"
 COACH_PROMPT_VERSION = "coach-v1"
 PITCH_PROMPT_VERSION = "pitch-v2"  # v2 : cohérence dit/montré
@@ -167,11 +168,47 @@ def build_pitch_prompt(
     return "\n".join(lines)
 
 
+def stage_expectation(stage: str | None) -> str:
+    """Attente associée au stade déclaré. Vide si non renseigné ou hors vocabulaire.
+
+    Une valeur inconnue est traitée comme une absence : le prompt dira « non renseigné »
+    plutôt que d'injecter une chaîne libre dont le modèle ferait ce qu'il veut.
+    """
+    if not stage:
+        return ""
+    try:
+        return STAGE_EXPECTATIONS[ProjectStage(stage)]
+    except (ValueError, KeyError):
+        return ""
+
+
+def _stage_lines(stage: str | None) -> list[str]:
+    """Cadrage du stade — il oriente la LECTURE de D7/D11, il ne fixe aucune note.
+
+    Le garde-fou est explicite dans les deux sens : ne pas punir l'absence de ce qu'aucun
+    projet de ce stade n'a encore, ET ne pas créditer ce qui n'est pas montré. Sans la
+    seconde moitié, transmettre le stade rend simplement le modèle indulgent — une hausse
+    générale de toutes les dimensions, qui est le mode d'échec à surveiller (SPEC_AUDIT A2.1).
+    """
+    expectation = stage_expectation(stage)
+    if not expectation:
+        return ["Stade du projet : non renseigné — n'en suppose aucun."]
+    return [
+        f"Stade déclaré : {expectation}",
+        "LECTURE DU STADE : il dit ce qu'on peut RAISONNABLEMENT attendre, jamais la note à donner.",
+        "Un projet jeune n'est pas un mauvais projet : il est jeune. Juge d7 (Traction & Preuves) et",
+        "d11 (Niveau d'avancement) sur ce qui est RÉELLEMENT démontré — sans reprocher l'absence de",
+        "ce qu'aucun projet de ce stade n'a encore, et SANS créditer ce qui n'est pas montré.",
+        "Le stade ne relève AUCUNE autre dimension : un problème mal posé le reste à tout stade.",
+    ]
+
+
 def build_scoring_prompt(
     grid_axes: list[dict],
     *,
     category: str,
     archetype: str,
+    stage: str | None,
     description: str | None,
     answers: dict[str, str] | None,
     perspective: int = 0,
@@ -179,11 +216,16 @@ def build_scoring_prompt(
 ) -> str:
     # `perspective` varie d'une passe à l'autre (ensemble) sans changer la rubrique :
     # on demande à l'IA un angle d'analyse légèrement différent pour révéler l'incertitude.
+    #
+    # `stage` est SANS DÉFAUT, volontairement : il était saisi, stocké, et transmis à aucun
+    # prompt (PLAN_DE_TRAVAIL Phase 2). Un paramètre obligatoire force chaque appelant à
+    # dire ce qu'il sait — quitte à passer None — au lieu de l'oublier en silence.
     lines: list[str] = [
         "FORMAT=axes.",
         lang_directive(lang) + " (les justifications suivent la langue ; les clés d'axes restent d1..d12)",
         "Tu es un évaluateur de projets entrepreneuriaux rigoureux et bienveillant.",
         f"Catégorie : {category} · Archétype : {archetype}.",
+        *_stage_lines(stage),
         "Note CHAQUE dimension de 0 à 10 EN T'APPUYANT sur ses ancres (paliers ci-dessous).",
         "Ne te fie pas à l'enthousiasme : juge les faits fournis.",
         "HONNÊTETÉ : si une dimension n'est PAS étayée par le projet (aucune info), ne l'invente",

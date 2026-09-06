@@ -98,6 +98,9 @@ async def handle_run_diagnostic(payload: dict[str, Any]) -> None:
                 grid.axes,
                 category=project.sector,
                 archetype=project.archetype.value,
+                # Le stade cadre la lecture de D7/D11. Déclaratif et non vérifié à ce jour
+                # (confrontation au récit : PLAN_DE_TRAVAIL 2.4).
+                stage=project.stage.value,
                 description=diagnostic.description,
                 answers=diagnostic.answers,
                 perspective=perspective,

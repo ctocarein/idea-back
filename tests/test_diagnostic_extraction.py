@@ -54,6 +54,7 @@ def test_scoring_prompt_is_honest_about_missing_data():
         [{"key": "d1", "label": "Problème", "central_question": "?", "anchors": []}],
         category="edtech",
         archetype="field",
+        stage="idea",
         description="x" * 30,
         answers=None,
     )

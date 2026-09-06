@@ -26,3 +26,22 @@ class ProjectStage(str, Enum):
             "growing": cls.SCALE,
         }
         return legacy.get(value.lower())
+
+
+# Ce qu'on peut RAISONNABLEMENT attendre à chaque stade. Consommé par le prompt de
+# scoring (`app/llm/prompt.py`) : sans cette information, D7 Traction et D11 Avancement
+# sont notées contre les ancres d'un projet mature, et s'effondrent mécaniquement pour un
+# porteur en amorçage — le score mesure alors l'ancienneté du projet, pas sa qualité.
+#
+# Ce sont des ATTENTES, pas des barèmes : le stade cadre la lecture, il ne fixe aucune
+# note. L'arbitrage sur une neutralisation effective de D7/D11 reste ouvert et dépend de
+# la calibration (PLAN_DE_TRAVAIL 2.3).
+STAGE_EXPECTATIONS: dict[ProjectStage, str] = {
+    ProjectStage.IDEA: "Idée — rien n'est encore construit ni confronté au terrain.",
+    ProjectStage.VALIDATION: (
+        "Validation — le besoin est testé auprès de clients potentiels, sans produit livré."
+    ),
+    ProjectStage.MVP: "MVP — un premier produit existe, les usages démarrent.",
+    ProjectStage.TRACTION: "Traction — le produit est en marché, avec des clients et des chiffres.",
+    ProjectStage.SCALE: "Passage à l'échelle — croissance installée sur un modèle répétable.",
+}
