@@ -6,7 +6,7 @@ terrain experte sur un golden set. Tout changement de prompt/grille qui dégrade
 métriques doit être bloqué (non-régression).
 
 Métriques :
-  - MAE global et par axe (écart absolu moyen, en points 0-100),
+  - MAE global et par axe (écart absolu moyen, sur l'échelle de la grille),
   - taux d'accord à tolérance (|pred - expert| <= tolerance),
   - écart absolu maximum (le pire cas),
   - corrélation (accord de forme, pas seulement de niveau).
@@ -21,11 +21,21 @@ from statistics import mean
 
 @dataclass(frozen=True)
 class CalibrationThresholds:
-    # Seuils de passage. Conservateurs par défaut ; à durcir avec la maturité de la grille.
-    max_overall_mae: float = 10.0  # écart moyen acceptable, en points
+    """Seuils de passage, exprimés sur l'ÉCHELLE DE LA GRILLE COURANTE (v2 : 0-10).
+
+    PROVISOIRES : transposition proportionnelle des seuils v1 (/100), divisés par 10.
+    À réviser dès les premières mesures réelles — un seuil choisi avant toute donnée
+    reste une hypothèse (SPEC_CALIBRATION §3.2).
+
+    Ces seuils NE PEUVENT PAS rester sur 100 : appliqués à une échelle 0-10, un écart
+    moyen toléré de 10 points est l'écart maximal possible. Le harnais passerait
+    systématiquement — il rassurerait sans mesurer, ce qui est pire que l'échec bruyant.
+    """
+
+    max_overall_mae: float = 1.0  # écart moyen acceptable, en points d'échelle
     min_within_tolerance_rate: float = 0.80  # part des axes notés "d'accord"
-    tolerance: int = 15  # un axe est "d'accord" si l'écart <= 15 pts
-    max_axis_mae: float = 18.0  # aucun axe ne doit dériver au-delà
+    tolerance: int = 1  # un axe est "d'accord" si l'écart <= 1 pt
+    max_axis_mae: float = 1.8  # aucun axe ne doit dériver au-delà
 
 
 @dataclass

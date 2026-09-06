@@ -1,0 +1,197 @@
+{
+  "grid_version": "radar-v2.1.0",
+  "scale_max": 10,
+  "note": "Jeu de calibration — grille v2 (12 dimensions, 0-10). `expert_axes` DOIT être renseigné par un relecteur humain, SANS avoir vu le score du modèle : ne jamais générer ces valeurs. Un cas incomplet est ignoré par le harnais, pas invalidé. Cible : ~20 cas couvrant les cinq stades et les deux archétypes.",
+  "axis_labels": {
+    "d1": "D1 Problème",
+    "d2": "D2 Solution",
+    "d3": "D3 Proposition de valeur",
+    "d4": "D4 Marché",
+    "d5": "D5 Concurrence & Benchmark",
+    "d6": "D6 Modèle économique",
+    "d7": "D7 Traction & Preuves",
+    "d8": "D8 Potentiel de croissance",
+    "d9": "D9 Stratégie Go-to-Market",
+    "d10": "D10 Équipe & Compétences",
+    "d11": "D11 Niveau d'avancement",
+    "d12": "D12 Risques & Freins"
+  },
+  "cases": [
+    {
+      "id": "tontine-fintech",
+      "category": "finance",
+      "archetype": "digital",
+      "stage": null,
+      "context": {
+        "description": "Appli de tontine/épargne via mobile money, traçabilité et confiance entre membres.",
+        "answers": {
+          "probleme": "Tontines manuelles : pertes et litiges.",
+          "solution": "Traçabilité + preuve de chaque cotisation.",
+          "confiance": "Agrégateur mobile money agréé, chiffrement."
+        }
+      },
+      "expert_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      },
+      "expert_by": null,
+      "expert_at": null,
+      "model_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      }
+    },
+    {
+      "id": "irrigation-agritech",
+      "category": "agro",
+      "archetype": "field",
+      "stage": null,
+      "context": {
+        "description": "Place de marché d'irrigation goutte-à-goutte + conseil agronomique pour petits producteurs.",
+        "answers": {
+          "probleme": "Rendements faibles faute d'eau maîtrisée.",
+          "solution": "Kits abordables + suivi terrain.",
+          "terrain": "Relais coopératives locales."
+        }
+      },
+      "expert_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      },
+      "expert_by": null,
+      "expert_at": null,
+      "model_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      }
+    },
+    {
+      "id": "tutorat-edtech",
+      "category": "education",
+      "archetype": "digital",
+      "stage": null,
+      "context": {
+        "description": "Appli générique de tutorat scolaire, peu différenciée.",
+        "answers": {
+          "probleme": "Soutien scolaire cher.",
+          "solution": "Mise en relation tuteurs/élèves.",
+          "engagement": "Rappels et quiz."
+        }
+      },
+      "expert_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      },
+      "expert_by": null,
+      "expert_at": null,
+      "model_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      }
+    },
+    {
+      "id": "teleconsult-sante",
+      "category": "sante",
+      "archetype": "digital",
+      "stage": null,
+      "context": {
+        "description": "Téléconsultation pour zones rurales mal desservies, avec relais infirmiers.",
+        "answers": {
+          "probleme": "Déserts médicaux ruraux.",
+          "solution": "Téléconsult + relais infirmiers locaux.",
+          "confiance": "Médecins agréés, dossier sécurisé."
+        }
+      },
+      "expert_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      },
+      "expert_by": null,
+      "expert_at": null,
+      "model_axes": {
+        "d1": null,
+        "d2": null,
+        "d3": null,
+        "d4": null,
+        "d5": null,
+        "d6": null,
+        "d7": null,
+        "d8": null,
+        "d9": null,
+        "d10": null,
+        "d11": null,
+        "d12": null
+      }
+    }
+  ]
+}
