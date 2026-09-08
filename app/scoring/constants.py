@@ -316,6 +316,27 @@ AXES: list[dict] = [
 
 AXIS_KEYS: list[str] = [axis["key"] for axis in AXES]
 
+# Dimensions NON COMPENSABLES — conditions d'existence du projet.
+#
+# D1 et D2 sont posées comme telles par le produit : sans problème réel, ou sans solution
+# crédible, il n'y a pas un mauvais dossier, il n'y a pas de dossier. Or une moyenne
+# pondérée est compensatoire PAR CONSTRUCTION : mesuré sur la grille courante, un projet
+# à `d1=0` et onze dimensions à 8 ressort à 73/100, palier « Projet pré-viable » — donc
+# certifié testable sérieusement sans problème identifié. Augmenter le poids de D1 n'y
+# changerait rien ; seul un verdict séparé le peut.
+#
+# Périmètre limité à D1/D2 parce que ce sont les deux seules dimensions JUGEABLES À TOUT
+# STADE : un problème est réel ou supposé indépendamment de l'âge du projet. D4 Marché en
+# est exclue — son ancre haute exige un « accès prouvé » qu'un porteur en idéation ne peut
+# pas montrer, et la mettre sous véto rejetterait des dossiers parce qu'ils sont jeunes.
+GATE_DIMENSIONS: tuple[str, ...] = ("d1", "d2")
+
+# Seuil = borne haute de la bande d'ancre la plus basse (`_bands` edges[1]). Ce n'est pas
+# un nombre choisi : c'est « la bande basse est disqualifiante ». Pour D1 cette bande est
+# libellée « Supposé, rare ou non prouvé », pour D2 « Floue ou non faisable ». Devant un
+# tiers on défend le libellé, pas le chiffre — et c'est la grille elle-même qui l'écrit.
+GATE_THRESHOLD = 4
+
 # Levier d'action par dimension : où router le porteur si la dimension est faible.
 # DATA (réglable en atelier) → le routage reste déterministe et découplé des features
 # (cf. `app/scoring/actions.py`). type ∈ {academy, pitchsim, document, mentor}.

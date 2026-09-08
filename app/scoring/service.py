@@ -12,7 +12,7 @@ from uuid import UUID
 
 from app.core.errors import NotFoundError
 from app.scoring import engine
-from app.scoring.constants import MATURITY_LEVELS
+from app.scoring.constants import GATE_DIMENSIONS, GATE_THRESHOLD, MATURITY_LEVELS
 from app.scoring.ensemble import EnsembleThresholds, consensus
 from app.scoring.models import ScoreSource, ScoringGrid
 from app.scoring.repository import ScoreRunRepository, ScoringRepository
@@ -78,6 +78,7 @@ class ScoringService:
         pillars = engine.pillar_scores(grid.axes, axes)
         overall = engine.weighted_overall(grid.axes, grid.category_weights, category, axes, scale_max=grid.scale_max)
         calibrated = engine.is_calibrated(grid.category_weights, category)
+        admissible, blocking = engine.admissibility(grid.axes, axes, GATE_DIMENSIONS, GATE_THRESHOLD)
 
         run = await self.runs.create(
             project_id=project_id,
@@ -92,6 +93,8 @@ class ScoringService:
             justifications=justifications,
             pillars=pillars,
             overall=overall,
+            admissible=admissible,
+            blocking_axes=blocking,
         )
         return ScoreResult(
             run_id=run.id,
@@ -101,6 +104,8 @@ class ScoringService:
             pillars=pillars,
             overall=overall,
             sector_calibrated=calibrated,
+            admissible=admissible,
+            blocking_axes=blocking,
         )
 
     async def build_consensus_score(
@@ -132,6 +137,15 @@ class ScoringService:
             grid.axes, grid.category_weights, category, cons.axes, scale_max=grid.scale_max
         )
         calibrated = engine.is_calibrated(grid.category_weights, category)
+        admissible, blocking = engine.admissibility(grid.axes, cons.axes, GATE_DIMENSIONS, GATE_THRESHOLD)
+
+        # Un verdict de recevabilité est BINAIRE et adossé à une note dont la justesse sur
+        # D1/D2 n'est pas encore calibrée. Quand le blocage repose sur une dimension où les
+        # passes se sont contredites, le verdict n'est pas assez sûr pour sortir tel quel :
+        # il part en revue humaine. C'est le prix d'un rejet — et le mécanisme existait déjà.
+        needs_review = cons.needs_human_review or (
+            not admissible and any(key in cons.uncertain_axes for key in blocking)
+        )
 
         run = await self.runs.create(
             project_id=project_id,
@@ -146,10 +160,12 @@ class ScoringService:
             justifications=justifications,
             pillars=pillars,
             overall=overall,
+            admissible=admissible,
+            blocking_axes=blocking,
             n_passes=cons.n_passes,
             confidence=cons.confidence,
             spread=cons.per_axis_spread,
-            needs_review=cons.needs_human_review,
+            needs_review=needs_review,
         )
         return ScoreResult(
             run_id=run.id,
@@ -159,8 +175,10 @@ class ScoringService:
             pillars=pillars,
             overall=overall,
             sector_calibrated=calibrated,
+            admissible=admissible,
+            blocking_axes=blocking,
             confidence=cons.confidence,
-            needs_review=cons.needs_human_review,
+            needs_review=needs_review,
             uncertain_axes=cons.uncertain_axes,
             spread=cons.per_axis_spread,
         )

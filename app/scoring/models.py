@@ -69,6 +69,12 @@ class ScoreRun(Base):
     pillars: Mapped[dict] = mapped_column(JSONB, default=dict)  # scores agrégés par pilier
     overall: Mapped[int] = mapped_column(default=0)
 
+    # Recevabilité : verdict NON COMPENSATOIRE, distinct de `overall` (jamais un plafond).
+    # Faux = au moins une dimension condition-d'existence sous le seuil ; `blocking_axes`
+    # dit lesquelles. Persisté avec le run pour rester rejouable et auditable comme le reste.
+    admissible: Mapped[bool] = mapped_column(default=True, index=True)
+    blocking_axes: Mapped[list] = mapped_column(JSONB, default=list)
+
     # Incertitude (ensemble) : N passes → consensus + confiance + étendue par axe.
     n_passes: Mapped[int] = mapped_column(default=1)
     confidence: Mapped[float | None] = mapped_column(default=None)

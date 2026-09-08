@@ -81,6 +81,17 @@ class RadarScore(BaseModel):
         validation_alias=AliasChoices("sector_calibrated", "sectorCalibrated"),
     )
 
+    # Recevabilité — verdict NON COMPENSATOIRE, servi À CÔTÉ du score, jamais à sa place.
+    # `overall` n'est ni plafonné ni corrigé quand `admissible` est faux : c'est le client
+    # qui doit présenter le verdict d'abord et dire que le score n'est pas interprétable
+    # en l'état. Optionnels : les bilans déjà persistés n'ont pas ces champs.
+    admissible: bool | None = None
+    blocking_axes: list[str] | None = Field(
+        default=None,
+        serialization_alias="blockingAxes",
+        validation_alias=AliasChoices("blocking_axes", "blockingAxes"),
+    )
+
 
 class ScoreResult(BaseModel):
     # Résultat agrégé déterministe d'un scoring (retourné par le service).
@@ -93,6 +104,10 @@ class ScoreResult(BaseModel):
     # Faux = aucune pondération calibrée pour ce secteur, toutes les dimensions comptent
     # également. À afficher dans le bilan plutôt qu'à taire.
     sector_calibrated: bool = False
+    # Recevabilité (cf. `engine.admissibility`). Faux = au moins une condition d'existence
+    # sous le seuil. Le score reste servi tel quel, à côté du verdict.
+    admissible: bool = True
+    blocking_axes: list[str] = Field(default_factory=list)
     # Incertitude (renseignée pour un score d'ensemble ; sinon valeurs neutres).
     confidence: float | None = None
     needs_review: bool = False
@@ -115,4 +130,6 @@ def radar_payload(result: ScoreResult) -> dict:
         "overall": result.overall,
         "pillars": result.pillars,
         "sectorCalibrated": result.sector_calibrated,
+        "admissible": result.admissible,
+        "blockingAxes": result.blocking_axes,
     }

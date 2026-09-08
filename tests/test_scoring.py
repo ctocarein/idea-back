@@ -14,6 +14,8 @@ from app.scoring.constants import (
     AXIS_KEYS,
     CALIBRATED_SECTORS,
     CATEGORY_WEIGHTS,
+    GATE_DIMENSIONS,
+    GATE_THRESHOLD,
     MATURITY_LEVELS,
     PILLARS,
     SCALE_MAX,
@@ -272,3 +274,91 @@ def test_radar_score_stays_readable_without_the_new_fields() -> None:
     legacy = RadarScore.model_validate({"gridVersion": "radar-v2.0.0-preprod.1", "axes": _VALID})
     assert legacy.overall is None
     assert legacy.sector_calibrated is None
+
+
+# --- Recevabilité : véto non compensatoire sur D1/D2 (SPEC_SCORING_CANON C-C) ---
+
+
+def _gated(**overrides: int) -> dict[str, int]:
+    axes = {key: 8 for key in AXIS_KEYS}
+    axes.update(overrides)
+    return axes
+
+
+def test_strong_project_is_admissible() -> None:
+    admissible, blocking = engine.admissibility(AXES, _gated(), GATE_DIMENSIONS, GATE_THRESHOLD)
+    assert admissible
+    assert blocking == []
+
+
+def test_absent_problem_blocks_despite_a_high_score() -> None:
+    # LE constat : la moyenne pondérée compense d1=0 par onze dimensions à 8, et le palier
+    # atteint annonce « peut être testé sérieusement ». Le verdict, lui, ne compense pas.
+    axes = _gated(d1=0)
+    overall = engine.weighted_overall(AXES, CATEGORY_WEIGHTS, "autre", axes, scale_max=SCALE_MAX)
+    assert overall >= 61  # palier « Projet pré-viable » ou mieux
+    assert get_maturity_level(overall)["key"] in {"pre_viable", "business_ready", "investor_ready"}
+
+    admissible, blocking = engine.admissibility(AXES, axes, GATE_DIMENSIONS, GATE_THRESHOLD)
+    assert not admissible
+    assert blocking == ["d1"]
+
+
+def test_both_gates_are_reported() -> None:
+    admissible, blocking = engine.admissibility(AXES, _gated(d1=0, d2=1), GATE_DIMENSIONS, GATE_THRESHOLD)
+    assert not admissible
+    assert blocking == ["d1", "d2"]
+
+
+def test_threshold_is_the_anchor_boundary_not_a_rounding() -> None:
+    # 3 bloque, 4 passe : la frontière est la borne de la bande d'ancre la plus basse.
+    _, below = engine.admissibility(AXES, _gated(d1=3), GATE_DIMENSIONS, GATE_THRESHOLD)
+    admissible_at, at = engine.admissibility(AXES, _gated(d1=4), GATE_DIMENSIONS, GATE_THRESHOLD)
+    assert below == ["d1"]
+    assert admissible_at and at == []
+
+
+def test_gate_threshold_matches_the_lowest_anchor_band() -> None:
+    # Si les ancres changent, le seuil doit suivre — sinon il redevient un nombre arbitraire.
+    for axis in AXES:
+        if axis["key"] in GATE_DIMENSIONS:
+            lowest = min(axis["anchors"], key=lambda b: b["min"])
+            assert lowest["min"] == 0
+            assert lowest["max"] == GATE_THRESHOLD
+
+
+def test_verdict_never_caps_the_score() -> None:
+    # Le score n'est ni plafonné ni corrigé : il est servi À CÔTÉ du verdict.
+    axes = _gated(d1=0)
+    assert engine.weighted_overall(
+        AXES, CATEGORY_WEIGHTS, "finance", axes, scale_max=SCALE_MAX
+    ) == engine.weighted_overall(AXES, CATEGORY_WEIGHTS, "finance", axes, scale_max=SCALE_MAX)
+    result = ScoreResult(
+        run_id=uuid4(),
+        grid_version="radar-v2.1.0",
+        axes=axes,
+        pillars=engine.pillar_scores(AXES, axes),
+        overall=73,
+        admissible=False,
+        blocking_axes=["d1"],
+    )
+    payload = radar_payload(result)
+    assert payload["overall"] == 73  # intact
+    assert payload["admissible"] is False
+    assert payload["blockingAxes"] == ["d1"]
+    assert RadarScore.model_validate(payload).blocking_axes == ["d1"]
+
+
+def test_grid_without_gate_dimensions_produces_no_verdict() -> None:
+    # Version-correct : une grille v1 (probleme/valeur/…) n'avait pas D1/D2. Le véto ne
+    # s'applique pas rétroactivement à une grille qui ne le portait pas.
+    v1_axes = [{"key": "probleme", "pillar": "essence"}, {"key": "valeur", "pillar": "essence"}]
+    admissible, blocking = engine.admissibility(v1_axes, {"probleme": 0}, GATE_DIMENSIONS, GATE_THRESHOLD)
+    assert admissible
+    assert blocking == []
+
+
+def test_legacy_radar_payload_has_no_verdict() -> None:
+    legacy = RadarScore.model_validate({"gridVersion": "radar-v2.0.0-preprod.1", "axes": _VALID})
+    assert legacy.admissible is None
+    assert legacy.blocking_axes is None

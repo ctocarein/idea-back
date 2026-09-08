@@ -94,6 +94,28 @@ def pillar_scores(grid_axes: list[dict], axes: dict[str, int]) -> dict[str, int]
     return {key: round(sum(vals) / len(vals)) for key, vals in groups.items() if vals}
 
 
+def admissibility(
+    grid_axes: list[dict],
+    axes: dict[str, int],
+    gates: tuple[str, ...],
+    threshold: int,
+) -> tuple[bool, list[str]]:
+    """Verdict de recevabilité — NON COMPENSATOIRE. Retourne (recevable, dimensions bloquantes).
+
+    Sortie DISTINCTE du score, jamais un plafonnement de celui-ci : un score amputé en
+    douce serait malhonnête, un score affiché à côté de son verdict est pédagogique. Une
+    seule dimension sous le seuil suffit à bloquer — c'est tout l'intérêt, une condition
+    d'existence ne se rattrape pas ailleurs.
+
+    Version-correct comme le reste du moteur : une grille qui ne porte pas les dimensions
+    sous véto (v1 : `probleme`, `valeur`…) ne produit aucun blocage. Le verdict ne peut pas
+    être appliqué rétroactivement à une grille qui n'avait pas ces dimensions.
+    """
+    present = {axis["key"] for axis in grid_axes}
+    blocking = [key for key in gates if key in present and int(axes.get(key, 0)) < threshold]
+    return not blocking, blocking
+
+
 def is_calibrated(category_weights: dict[str, dict[str, float]], category: str) -> bool:
     """Le secteur a-t-il une pondération calibrée dans CETTE grille ?
 
