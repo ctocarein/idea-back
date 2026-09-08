@@ -8,6 +8,8 @@ Le moteur (`engine.py`) est piloté par la grille : adopter v2 = cette donnée +
 
 from __future__ import annotations
 
+from app.core.sector import Sector
+
 # Grille de préproduction initiale. Ses `category_weights` en base portent encore le
 # vocabulaire « -tech » d'avant la fermeture (fintech/agritech/edtech) : conservée telle
 # quelle, JAMAIS modifiée en place — les runs qui la référencent restent rejouables.
@@ -379,5 +381,51 @@ CATEGORY_WEIGHTS: dict[str, dict[str, float]] = {
 # Compléter cette table exige une calibration défendable dimension par dimension — un poids
 # inventé est plus dangereux qu'un poids absent : il est indéfendable en pitch institutionnel.
 CALIBRATED_SECTORS: frozenset[str] = frozenset(CATEGORY_WEIGHTS)
+
+
+def _assert_tables_are_consistent(
+    category_weights: dict[str, dict[str, float]],
+    sectors: set[str],
+    axis_keys: set[str],
+    gates: tuple[str, ...],
+) -> None:
+    """Cohérence interne des tables de la grille — vérifiée À L'IMPORT, donc au démarrage.
+
+    Correctif STRUCTUREL, pas correctif de discipline : une clé mal orthographiée ne
+    dégrade plus le score en silence, elle empêche l'application de démarrer.
+
+    Ce n'est pas théorique. Avant la fermeture du vocabulaire sectoriel, cette table
+    portait `fintech`/`agritech`/`edtech` alors que les clés canoniques étaient
+    `finance`/`agro`/`education` : cinq secteurs pondérés dans le vide, pondération
+    silencieusement neutre, aucun log. Dix lignes ici l'auraient arrêté au démarrage.
+
+    `gates` est vérifié pour la même raison : une dimension sous véto mal orthographiée
+    ne bloquerait plus rien — `admissibility` ignore les clés absentes de la grille, donc
+    la panne serait un véto qui ne s'applique jamais. Exactement le même mode d'échec.
+
+    NE PORTE QUE SUR LA TABLE DU CODE, jamais sur les `category_weights` des grilles en
+    base : une grille ancienne garde légitimement son vocabulaire d'origine (elle a produit
+    des scores qui doivent rester rejouables) et n'est JAMAIS réécrite en place. Étendre
+    cette garde aux grilles persistées ferait échouer le démarrage sur de l'histoire valide.
+    """
+    unknown_sectors = set(category_weights) - sectors
+    if unknown_sectors:
+        raise RuntimeError(f"CATEGORY_WEIGHTS contient des secteurs hors vocabulaire : {sorted(unknown_sectors)}")
+
+    unknown_dims = {dim for weights in category_weights.values() for dim in weights} - axis_keys
+    if unknown_dims:
+        raise RuntimeError(f"CATEGORY_WEIGHTS référence des dimensions inexistantes : {sorted(unknown_dims)}")
+
+    unknown_gates = set(gates) - axis_keys
+    if unknown_gates:
+        raise RuntimeError(f"GATE_DIMENSIONS référence des dimensions inexistantes : {sorted(unknown_gates)}")
+
+
+_assert_tables_are_consistent(
+    CATEGORY_WEIGHTS,
+    {sector.value for sector in Sector},
+    set(AXIS_KEYS),
+    GATE_DIMENSIONS,
+)
 
 # Agrégation et validation : `app/scoring/engine.py` (opère sur la grille passée, version-correcte).

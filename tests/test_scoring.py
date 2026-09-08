@@ -19,6 +19,7 @@ from app.scoring.constants import (
     MATURITY_LEVELS,
     PILLARS,
     SCALE_MAX,
+    _assert_tables_are_consistent,
     get_maturity_level,
 )
 from app.scoring.schemas import RadarScore, ScoreResult, radar_payload
@@ -362,3 +363,48 @@ def test_legacy_radar_payload_has_no_verdict() -> None:
     legacy = RadarScore.model_validate({"gridVersion": "radar-v2.0.0-preprod.1", "axes": _VALID})
     assert legacy.admissible is None
     assert legacy.blocking_axes is None
+
+
+# --- Garde d'intégrité des tables, vérifiée à l'import (SPEC_SCORING_CANON §3) ---
+
+
+def _sectors() -> set[str]:
+    from app.core.sector import Sector
+
+    return {sector.value for sector in Sector}
+
+
+def test_shipped_tables_are_consistent() -> None:
+    # Le module s'est importé, donc la garde est passée. On le réaffirme explicitement :
+    # ce test échoue AVANT le démarrage de l'app si quelqu'un désaligne les tables.
+    _assert_tables_are_consistent(CATEGORY_WEIGHTS, _sectors(), set(AXIS_KEYS), GATE_DIMENSIONS)
+
+
+def test_dead_sector_key_fails_loudly() -> None:
+    # Le bug réellement livré : `fintech` pondéré alors que la clé canonique est `finance`.
+    # Cinq secteurs pondérés dans le vide, sans erreur ni log, pendant des semaines.
+    with pytest.raises(RuntimeError, match="hors vocabulaire"):
+        _assert_tables_are_consistent({"fintech": {"d6": 1.5}}, _sectors(), set(AXIS_KEYS), GATE_DIMENSIONS)
+
+
+def test_unknown_weighted_dimension_fails_loudly() -> None:
+    with pytest.raises(RuntimeError, match="dimensions inexistantes"):
+        _assert_tables_are_consistent({"finance": {"d99": 1.5}}, _sectors(), set(AXIS_KEYS), GATE_DIMENSIONS)
+
+
+def test_misspelled_gate_dimension_fails_loudly() -> None:
+    # Un véto mal orthographié ne bloquerait plus rien : `admissibility` ignore les clés
+    # absentes de la grille. La panne serait un véto qui ne s'applique jamais — muet.
+    with pytest.raises(RuntimeError, match="GATE_DIMENSIONS"):
+        _assert_tables_are_consistent({}, _sectors(), set(AXIS_KEYS), ("d1", "d42"))
+
+
+def test_guard_ignores_persisted_grids() -> None:
+    # Une grille ancienne garde légitimement son vocabulaire d'origine : elle a produit des
+    # scores qui doivent rester rejouables, et n'est jamais réécrite en place. La garde ne
+    # doit porter que sur la table du CODE, sinon le démarrage casse sur de l'histoire valide.
+    legacy_grid_weights = {"fintech": {"d6": 1.5}, "agritech": {"d7": 1.3}}
+    with pytest.raises(RuntimeError):
+        _assert_tables_are_consistent(legacy_grid_weights, _sectors(), set(AXIS_KEYS), GATE_DIMENSIONS)
+    # …et pourtant l'import du module a réussi : la garde n'a pas vu ces grilles.
+    assert set(CATEGORY_WEIGHTS) <= _sectors()
