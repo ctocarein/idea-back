@@ -215,3 +215,66 @@ class TestSynthese:
         summary = summarize([])
         assert summary.analyzed == 0
         assert summary.by_type == {}
+
+
+class TestStadeDeclare:
+    """Confrontation du stade déclaré au récit (PLAN_DE_TRAVAIL 2.4 · SPEC_AUDIT A2.4).
+
+    `ProjectStage.IDEA` est la valeur par défaut et n'était jamais vérifiée : un porteur
+    qui se surestime passait sans contrôle, et le stade — désormais transmis au scoring —
+    restait purement déclaratif.
+    """
+
+    RECIT = "Nous cherchons encore notre premier client et le produit n'est pas développé."
+    DECLARATION = "Stade déclaré par le porteur : traction."
+
+    def _dossier(self, stage: str | None = "traction") -> Dossier:
+        return Dossier(reference="d1", narrative=self.RECIT, stage=stage)
+
+    def test_la_declaration_entre_dans_le_texte_examine(self) -> None:
+        assert self._dossier().examined_text.endswith(self.DECLARATION)
+
+    def test_sans_stade_le_texte_examine_est_le_recit_nu(self) -> None:
+        assert self._dossier(stage=None).examined_text == self.RECIT
+
+    def test_un_stade_hors_vocabulaire_najoute_rien(self) -> None:
+        # Pas de chaîne libre injectée dans le texte soumis au modèle.
+        assert self._dossier(stage="licorne").examined_text == self.RECIT
+
+    def test_un_stade_herite_est_absorbe(self) -> None:
+        assert self._dossier(stage="prototype").examined_text.endswith("porteur : mvp.")
+
+    def test_le_stade_atteint_le_prompt_de_detection(self) -> None:
+        provider = FakeProvider(responses=[{"analysis": []}, {"analysis": []}])
+        asyncio.run(_service(provider).analyze(self._dossier()))
+        detection = [p for p in provider.prompts if "FORMAT=inconsistencies." in p]
+        assert any("CONFRONTATION DU STADE DÉCLARÉ" in p for p in detection)
+        assert any(self.DECLARATION in p for p in detection)
+
+    def test_le_constat_sur_le_stade_est_recevable(self) -> None:
+        # Le point de conception : la déclaration est citable, donc `keep_grounded` la
+        # retrouve. Sans ça, tout constat sur le stade serait écarté — la règle d'ancrage
+        # aurait dû être assouplie, et le produit aurait eu DEUX standards de preuve.
+        payload = _analysis_payload(
+            type_="internal",
+            quote_a=self.DECLARATION,
+            quote_b="Nous cherchons encore notre premier client",
+        )
+        provider = FakeProvider(responses=[payload, {"analysis": []}])
+        analysis = asyncio.run(_service(provider).analyze(self._dossier()))
+        assert analysis.dropped == 0
+        assert [f.type for f in analysis.findings] == [InconsistencyType.INTERNAL]
+        assert analysis.findings[0].quote_a == self.DECLARATION
+
+    def test_sans_stade_declare_la_meme_citation_est_ecartee(self) -> None:
+        # Contrôle négatif : la recevabilité vient bien du texte examiné, pas d'une
+        # exception accordée au type `internal`.
+        payload = _analysis_payload(
+            type_="internal",
+            quote_a=self.DECLARATION,
+            quote_b="Nous cherchons encore notre premier client",
+        )
+        provider = FakeProvider(responses=[payload, {"analysis": []}])
+        analysis = asyncio.run(_service(provider).analyze(self._dossier(stage=None)))
+        assert analysis.findings == []
+        assert analysis.dropped == 1

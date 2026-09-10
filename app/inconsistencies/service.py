@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from app.core.logging import get_logger
+from app.core.project_stage import declared_stage_line
 from app.inconsistencies.dedup import Finding, InconsistencyType, deduplicate, parse_analysis
 from app.inconsistencies.verification import keep_grounded
 from app.llm.base import LLMProvider
@@ -53,6 +54,23 @@ class Dossier:
     narrative: str
     category: str = "?"
     archetype: str = "?"
+    # Stade DÉCLARÉ par le porteur. `ProjectStage.IDEA` étant la valeur par défaut et
+    # n'étant jamais vérifiée, un porteur qui se surestime passait sans contrôle. Le voici
+    # dans le périmètre du détecteur : c'est exactement l'écart que le type `internal`
+    # constate — deux affirmations du dossier qui ne peuvent pas être vraies ensemble.
+    stage: str | None = None
+
+    @property
+    def examined_text(self) -> str:
+        """Le texte réellement soumis au modèle ET à la vérification des citations.
+
+        La déclaration de stade y est ajoutée comme une ligne du dossier, pas comme un
+        bloc de contexte : elle devient donc citable, et `keep_grounded` la vérifie comme
+        n'importe quel autre passage. Un seul standard de preuve — c'est ce qui permet de
+        confronter le stade sans ouvrir une exception dans la règle d'ancrage.
+        """
+        declaration = declared_stage_line(self.stage)
+        return f"{self.narrative}\n\n{declaration}" if declaration else self.narrative
 
 
 @dataclass(frozen=True)
@@ -121,12 +139,17 @@ class InconsistencyService:
         if self._detect_context:
             calls += 1
 
+        # Le texte examiné inclut la déclaration de stade : le modèle la voit, et la
+        # vérification des citations porte sur le MÊME texte. Les deux doivent rester
+        # rigoureusement identiques, sinon une citation valide serait écartée.
+        examined = dossier.examined_text
         prompts = [
             build_inconsistency_prompt(
-                narrative=dossier.narrative,
+                narrative=examined,
                 group=group,
                 category=dossier.category,
                 archetype=dossier.archetype,
+                stage=dossier.stage,
                 context=context,
             )
             for group in INCONSISTENCY_GROUPS
@@ -150,7 +173,7 @@ class InconsistencyService:
             if output is not None:
                 parsed.extend(parse_analysis(output))
 
-        grounded, dropped = keep_grounded(parsed, dossier.narrative)
+        grounded, dropped = keep_grounded(parsed, examined)
         findings = deduplicate(grounded)
 
         logger.info(

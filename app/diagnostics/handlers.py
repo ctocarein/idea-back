@@ -123,6 +123,9 @@ async def handle_run_diagnostic(payload: dict[str, Any]) -> None:
                         narrative=diagnostic.description,
                         category=project.sector,
                         archetype=project.archetype.value,
+                        # Confronte le stade DÉCLARÉ au récit : `ProjectStage.IDEA` est la
+                        # valeur par défaut et n'était jamais vérifiée.
+                        stage=project.stage.value,
                     )
                 )
                 return analysis.findings

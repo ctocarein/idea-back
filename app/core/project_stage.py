@@ -43,3 +43,23 @@ STAGE_EXPECTATIONS: dict[ProjectStage, str] = {
     ProjectStage.TRACTION: "Traction — le produit est en marché, avec des clients et des chiffres.",
     ProjectStage.SCALE: "Passage à l'échelle — croissance installée sur un modèle répétable.",
 }
+
+
+def declared_stage_line(stage: str | None) -> str:
+    """Déclaration de stade sous une forme CITABLE. Vide si absent ou hors vocabulaire.
+
+    Ajoutée au texte soumis au détecteur d'incohérences, elle permet de confronter le stade
+    au récit sans créer un second standard de preuve : la déclaration devient un passage du
+    dossier comme un autre, vérifiable par `keep_grounded` comme n'importe quelle citation.
+
+    Volontairement SANS GLOSE. Le porteur a coché « traction » ; il n'a pas rédigé la
+    définition de ce mot. Une citation d'audit doit pouvoir être recoupée telle quelle dans
+    le dossier — ce que le stade implique relève de la consigne d'analyse, pas du texte cité.
+    """
+    if not stage:
+        return ""
+    try:
+        resolved = ProjectStage(stage)
+    except ValueError:
+        return ""
+    return f"Stade déclaré par le porteur : {resolved.value}."

@@ -161,3 +161,40 @@ class TestParsingDeLaSortie:
         assert parse_analysis({}) == []
         assert parse_analysis({"analysis": None}) == []
         assert parse_analysis({"analysis": ["bruit"]}) == []
+
+
+class TestStadeDeclare:
+    def _with_stage(self, group: str = "textual", stage: str | None = "traction") -> str:
+        return build_inconsistency_prompt(
+            narrative=NARRATIVE,
+            group=group,
+            category="agritech",
+            archetype="field",
+            stage=stage,
+        )
+
+    def test_la_consigne_arrive_avec_le_type_internal(self) -> None:
+        assert "CONFRONTATION DU STADE DÉCLARÉ" in self._with_stage()
+
+    def test_elle_reste_hors_des_groupes_sans_internal(self) -> None:
+        # Une consigne hors sujet coûte des tokens et brouille la passe quantitative.
+        assert "CONFRONTATION DU STADE DÉCLARÉ" not in self._with_stage(group="quantitative")
+
+    def test_la_glose_du_stade_est_dans_la_consigne_pas_dans_le_texte_citable(self) -> None:
+        # Le porteur a coché « traction », il n'a pas rédigé la définition : ce qu'il a
+        # déclaré est citable, ce que ça implique ne l'est pas.
+        prompt = self._with_stage()
+        assert "le produit est en marché" in prompt
+        assert "Stade déclaré par le porteur" not in NARRATIVE
+
+    def test_le_silence_est_explicitement_exclu(self) -> None:
+        # Garde-fou décisif : sans lui, tout dossier jeune et sobre devient un constat.
+        # Pour un produit d'audit, inventer un constat coûte plus cher qu'en rater un.
+        prompt = self._with_stage()
+        assert "UN SILENCE N'EST PAS UN DÉMENTI" in prompt
+
+    def test_aucun_stade_aucune_consigne(self) -> None:
+        assert "CONFRONTATION DU STADE DÉCLARÉ" not in self._with_stage(stage=None)
+
+    def test_un_stade_hors_vocabulaire_najoute_aucune_consigne(self) -> None:
+        assert "CONFRONTATION DU STADE DÉCLARÉ" not in self._with_stage(stage="licorne")

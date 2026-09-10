@@ -22,7 +22,7 @@ VERDICT_PROMPT_VERSION = "verdict-v2"  # v2 : le verdict voit le deck + juge la 
 EXTRACTION_PROMPT_VERSION = "extract-v3"  # v3 : classement sectoriel contraint à la liste fermée
 MODULE_PROMPT_VERSION = "module-v1"  # modules Academy : opener + turn + form + fiches
 CONTEXT_PROMPT_VERSION = "context-v1"  # pays + devise + repère de pouvoir d'achat
-INCONSISTENCY_PROMPT_VERSION = "inconsistency-v1"  # mesuré 9/10 constats, 0 faux positif
+INCONSISTENCY_PROMPT_VERSION = "inconsistency-v2"  # v2 : confronte le stade déclaré au récit
 
 
 # --- Bilingue : directive de langue injectée en tête des prompts génératifs -----
@@ -648,12 +648,43 @@ def _inconsistency_context_block(context: dict | None) -> list[str]:
     ]
 
 
+def _stage_confrontation_block(stage: str | None) -> list[str]:
+    """Consigne confrontant le stade DÉCLARÉ au récit (type `internal`).
+
+    La glose du stade vit ici, dans la consigne, et non dans le texte citable : le porteur
+    a coché « traction », il n'a pas rédigé la définition. Ce qu'il a déclaré est citable,
+    ce que ça implique ne l'est pas.
+
+    Le troisième point est le plus important. Un récit qui ne parle pas d'avancement ne
+    contredit aucun stade : il se tait. Sans cette règle, tout dossier jeune et sobre
+    deviendrait un constat — et pour un produit d'audit, inventer un constat coûte
+    infiniment plus cher qu'en rater un.
+    """
+    expectation = stage_expectation(stage)
+    if not expectation:
+        return []
+    return [
+        "",
+        "CONFRONTATION DU STADE DÉCLARÉ (type internal) — le récit se termine par la ligne",
+        "« Stade déclaré par le porteur : … ». C'est une DÉCLARATION du porteur, donc un passage",
+        "du dossier : elle est citable au même titre que le reste.",
+        f"Ce stade affirme : {expectation}",
+        "PROCÉDURE : (1) cherche dans le récit ce qui étaye cette affirmation ; (2) si un passage",
+        "la DÉMENT — un stade avancé déclaré alors que le récit décrit un projet sans client, sans",
+        "produit livré ni chiffre — signale-le, `quote_a` = la ligne de déclaration, `quote_b` = le",
+        "passage qui la dément ; (3) UN SILENCE N'EST PAS UN DÉMENTI : un récit qui ne parle pas",
+        "d'avancement ne contredit aucun stade. Il faut un passage qui dise le CONTRAIRE, pas une",
+        "absence. Un porteur discret sur sa traction reste cohérent.",
+    ]
+
+
 def build_inconsistency_prompt(
     *,
     narrative: str,
     group: str,
     category: str,
     archetype: str,
+    stage: str | None = None,
     context: dict | None = None,
     lang: str = "fr",
 ) -> str:
@@ -700,6 +731,9 @@ def build_inconsistency_prompt(
         "",
         "PROCÉDURES À APPLIQUER, DANS CET ORDRE :",
         *[f"- {t.value} : {_INCONSISTENCY_PROCEDURES[t]}" for t in types],
+        # Uniquement dans le groupe qui porte `internal` : c'est ce type qui constate deux
+        # affirmations du dossier incompatibles entre elles, et le stade en est une.
+        *(_stage_confrontation_block(stage) if InconsistencyType.INTERNAL in types else []),
         "",
         "Pour CHAQUE contradiction, cite les DEUX passages en conflit, MOT POUR MOT, et tous deux",
         "extraits du RÉCIT DU PORTEUR uniquement — jamais du bloc de contexte, jamais de ta propre",
