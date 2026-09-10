@@ -147,9 +147,7 @@ def test_missing_axis_key_is_loud(tmp_path: Path) -> None:
     assert AXES[-1] in str(err.value)
 
 
-def test_complete_case_without_stage_is_accepted_with_a_warning(
-    tmp_path: Path, capsys: pytest.CaptureFixture
-) -> None:
+def test_complete_case_without_stage_is_accepted_with_a_warning(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     scored = _case("sans-stade", expert=_axes(base=6), model=_axes(base=6), stage=None)
     assert run(_golden(tmp_path, [scored])) == 0
     out = capsys.readouterr().out
@@ -157,9 +155,7 @@ def test_complete_case_without_stage_is_accepted_with_a_warning(
     assert "1 / 1" in out  # accepté, pas écarté
 
 
-def test_untraced_expert_notes_are_excluded_from_the_measure(
-    tmp_path: Path, capsys: pytest.CaptureFixture
-) -> None:
+def test_untraced_expert_notes_are_excluded_from_the_measure(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     # Contrôle d'intégrité (SPEC_AUDIT A2.2) : une note complète que personne ne signe n'est
     # pas distinguable d'une note fabriquée. Elle ne compte pas — mais elle ne fait pas
     # échouer la porte non plus : le code de sortie ne dépend QUE des seuils.

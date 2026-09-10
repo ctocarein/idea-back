@@ -57,9 +57,7 @@ def test_backfill_reproduces_the_engine_verdict(migration, overrides: dict) -> N
     axes.update(overrides)
     grid_keys = {axis["key"] for axis in AXES}
 
-    expected_admissible, expected_blocking = engine.admissibility(
-        AXES, axes, GATE_DIMENSIONS, GATE_THRESHOLD
-    )
+    expected_admissible, expected_blocking = engine.admissibility(AXES, axes, GATE_DIMENSIONS, GATE_THRESHOLD)
     blocking = migration._blocking_axes(grid_keys, axes)
 
     assert blocking == expected_blocking
