@@ -39,7 +39,6 @@ un dispositif qui se croit en place, et que personne ne vérifie.
 
 - **IDX-OPS-25 ★** Livrer le lot sur staging `[5]` — push, `alembic upgrade head` (`0022`→`0026`), puis **vérification du backfill sur données réelles** : `0023` recalcule chaque `ScoreRun.overall`, `0026` recalcule chaque verdict. Contrôles A1.1 et A1.2 de `SPEC_AUDIT` : la même paire (projet, run) doit afficher le même nombre en base, en API et à l'écran, sur un secteur **calibré**.
 - **IDX-SCORING-06 ★** Cas adverses `[3]` — `SPEC_AUDIT` AT.4 : trois dossiers de test (hors-sujet, quasi vide, verbeux sans contenu) ⇒ scores bas, dimensions « à compléter », `needs_review` déclenché. **C'est la seule mesure de qualité du scoring qui ne dépende pas du golden set** — donc la seule exécutable maintenant. C'est aussi le mode d'échec documenté de la notation automatique : des systèmes à fort accord humain-machine échouent précisément là.
-- **IDX-SCORING-07** Brancher `make calibrate` dans la CI `[2]` — la porte existe, tourne, et n'est appelée nulle part ([`ci.yml`](../.github/workflows/ci.yml) lance ruff, mypy, pytest). Sortie 0 sur jeu vide : l'ajouter ne casse rien aujourd'hui et protège dès le premier cas noté.
 - **IDX-MEM-06** Confronter le stade déclaré au récit `[5]` — `PLAN_DE_TRAVAIL` 2.4. `ProjectStage.IDEA` est la valeur par défaut, jamais vérifiée : un porteur qui se surestime passe sans contrôle. Le type `INTERNAL` de [`app/inconsistencies/`](../app/inconsistencies/dedup.py) couvre exactement cet écart — `stage` n'est simplement pas dans son périmètre. **Branchement, pas construction.** Sécurise `4269fe7`, qui transmet un stade encore purement déclaratif.
 
 ### 🔗 Front — suivi dans `idea-front`
@@ -48,6 +47,7 @@ un dispositif qui se croit en place, et que personne ne vérifie.
 
 ### ✅ Done
 
+- **IDX-SCORING-07** `make calibrate` branchée dans la CI `[2]` — la porte existait, tournait, et n'était appelée nulle part. Ajoutée au job `quality`, qui n'a ni base ni Redis : le harnais ne charge aucune configuration, propriété désormais verrouillée par un test — sinon un import ajouté plus tard casserait la CI pour une raison sans rapport avec la calibration, et le réflexe serait de retirer l'étape plutôt que l'import. Sortie 0 sur jeu vide : elle ne casse rien aujourd'hui et **se met à protéger au premier cas noté**, sans qu'il faille y repenser à ce moment-là.
 - **IDX-OPS-24 ★** Refermer les portes de la CI `[5]` — `140f095` (types) + `cc74373` (format/lint). Les quatre portes sont vertes : `ruff check`, `ruff format --check`, `mypy app`, `pytest`. Deux des neuf erreurs `mypy` étaient de vraies fragilités : `_deliver` passait `smtp_host` (`str | None`) à `smtplib.SMTP` — l'invariant tenait à l'exécution mais rien ne l'énonçait, et le corriger en a démasqué une seconde cachée derrière ; `purge_stale` lisait `rowcount` sur un `Result`, qui ne le porte pas. Dans `contradiction_bench`, `prompts` désignait une liste dans deux branches et un dict dans une troisième, au sein de la même fonction.
 
 ### ✅ Done (entré dans ce sprint depuis les corrections d'audit)

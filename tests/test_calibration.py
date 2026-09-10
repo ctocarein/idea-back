@@ -8,6 +8,8 @@ au vert pendant que la porte échouait au premier cas depuis le passage en v2.
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -203,3 +205,25 @@ def test_shipped_golden_set_uses_the_canonical_sector_vocabulary() -> None:
 
     for case in json.loads(_GOLDEN.read_text(encoding="utf-8"))["cases"]:
         assert case["category"] in {s.value for s in Sector}, case["id"]
+
+
+# --- Exécutabilité en CI -------------------------------------------------------------
+
+
+def test_harness_runs_without_any_configuration() -> None:
+    """La porte tourne dans le job `quality` de la CI : ni base, ni Redis, ni variables.
+
+    Si le harnais se mettait à importer `app.core.config` (fail-fast au démarrage), la CI
+    casserait pour une raison sans aucun rapport avec la calibration — et le réflexe serait
+    alors de retirer l'étape plutôt que l'import. On verrouille donc la propriété qui rend
+    l'étape ajoutable : le harnais ne dépend que de la grille et de la bibliothèque standard.
+    """
+    probe = "import app.scoring.calibrate, sys; print(any(m.startswith('app.core.config') for m in sys.modules))"
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+        check=True,
+    )
+    assert result.stdout.strip() == "False", "le harnais a chargé la configuration"

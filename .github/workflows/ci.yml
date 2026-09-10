@@ -31,6 +31,16 @@ jobs:
         run: uv run mypy app
       - name: Tests unitaires
         run: uv run pytest -m "not integration"
+      # Porte de non-régression du scoring : compare la prédiction enregistrée à la
+      # vérité experte et sort en code non nul si les seuils ne sont pas tenus. Son
+      # docstring la présentait comme une porte de CI — elle n'était appelée nulle part.
+      #
+      # Aujourd'hui le golden set est vide : la commande sort en 0 avec un avertissement,
+      # donc l'ajouter ne casse rien. Elle se met à protéger au premier cas noté par un
+      # relecteur, sans qu'il faille y repenser à ce moment-là — c'est précisément
+      # pourquoi elle se branche maintenant plutôt qu'une fois le jeu rempli.
+      - name: Calibration du scoring (porte de non-régression)
+        run: uv run python -m app.scoring.calibrate
 
   integration:
     name: Parcours porteur (intégration)
