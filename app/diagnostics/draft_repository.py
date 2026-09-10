@@ -7,9 +7,11 @@ diagnostic, et les mélanger inviterait à faire fuiter de la logique métier ve
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import delete, select
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.diagnostics.models import DiagnosticDraft, EntryMode
@@ -79,11 +81,17 @@ class DiagnosticDraftRepository:
         """Supprime les brouillons ABANDONNÉS au-delà du TTL. Les soumis sont conservés :
         ils portent la trajectoire de saisie, qui est la donnée qu'on cherchait."""
         cutoff = datetime.now(UTC) - timedelta(days=ttl_days)
-        result = await self.session.execute(
-            delete(DiagnosticDraft).where(
-                DiagnosticDraft.submitted_at.is_(None),
-                DiagnosticDraft.updated_at < cutoff,
-            )
+        # `session.execute` est typé `Result`, qui ne porte pas `rowcount` ; un DELETE
+        # renvoie en réalité un `CursorResult`. Le cast dit l'invariant au vérificateur
+        # plutôt que de le taire par un `type: ignore`.
+        result = cast(
+            "CursorResult[Any]",
+            await self.session.execute(
+                delete(DiagnosticDraft).where(
+                    DiagnosticDraft.submitted_at.is_(None),
+                    DiagnosticDraft.updated_at < cutoff,
+                )
+            ),
         )
         return int(result.rowcount or 0)
 

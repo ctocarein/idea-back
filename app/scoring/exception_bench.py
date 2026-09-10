@@ -52,7 +52,7 @@ def _set_temperature(provider: LLMProvider, temperature: float) -> None:
     hors-ligne, où l'on VEUT explorer l'effet de la température sur l'incertitude.
     """
     if hasattr(provider, "_temperature"):
-        provider._temperature = temperature  # type: ignore[attr-defined]
+        provider._temperature = temperature
     for sub in getattr(provider, "_providers", []) or []:
         _set_temperature(sub, temperature)
 
@@ -146,7 +146,7 @@ def _aggregate(results: list[CaseResult], temperature: float | None) -> Aggregat
     project_rate = (sum(r.needs_review for r in measured) / len(measured)) if measured else 0.0
     mean_conf = round(statistics.fmean(r.confidence for r in measured), 3) if measured else 0.0
 
-    per_dim = Counter()
+    per_dim: Counter[str] = Counter()
     for r in measured:
         per_dim.update(r.uncertain_axes)
 

@@ -464,11 +464,14 @@ async def _detect(
         )
 
     if variant == "v2b":
-        prompts = {key: build_v2b(**common, type_key=key) for key in TYPES}
-        outs = await asyncio.gather(*(_ask(provider, p, sem, counter) for p in prompts.values()))
+        # Nom distinct de `prompts` (une `list[str]` dans les branches précédentes de cette
+        # même fonction) : ici un prompt PAR TYPE, et l'appariement type ↔ sortie en dépend.
+        # Réutiliser le nom masquait cette différence de forme au lecteur comme au typeur.
+        prompts_by_type = {key: build_v2b(**common, type_key=key) for key in TYPES}
+        outs = await asyncio.gather(*(_ask(provider, p, sem, counter) for p in prompts_by_type.values()))
         found: list[dict] = []
         failures = 0
-        for type_key, out in zip(prompts.keys(), outs, strict=True):
+        for type_key, out in zip(prompts_by_type.keys(), outs, strict=True):
             if out is None:
                 failures += 1
                 continue
@@ -478,7 +481,7 @@ async def _detect(
             for item in items:
                 if isinstance(item, dict):
                     found.append({**item, "type": type_key})
-        if failures == len(prompts):
+        if failures == len(prompts_by_type):
             return [], "toutes les passes ont échoué", None
         note = f"{failures} passe(s) en échec" if failures else None
         return _finalize(found, use_dedup=use_dedup), note, None

@@ -42,6 +42,13 @@ def _tls_mode(host_port: int, configured: str | None) -> str:
 def _deliver(*, to: str, subject: str, body: str) -> None:
     """Dialogue SMTP réel. Bloquant — ne jamais appeler directement depuis de l'async."""
     settings = get_settings()
+    host = settings.smtp_host
+    if not host:
+        # Invariant d'appel : `_deliver` n'est atteint qu'après `_log_instead`, qui coupe
+        # quand aucun hôte n'est configuré. L'énoncer plutôt que de le supposer — les deux
+        # appelants encapsulent déjà l'exception en `email_send_failed`, donc un appel hors
+        # invariant se voit dans les logs au lieu de partir en `AttributeError` obscure.
+        raise RuntimeError("SMTP non configuré : `_deliver` appelé hors de son invariant.")
     mode = _tls_mode(settings.smtp_port, settings.smtp_tls)
 
     msg = EmailMessage()
@@ -51,12 +58,13 @@ def _deliver(*, to: str, subject: str, body: str) -> None:
     msg.set_content(body)
 
     context = ssl.create_default_context()
+    # `SMTP_SSL` dérive de `SMTP` : annoter la base, sinon le type est figé par la
+    # première branche et l'autre devient une erreur.
+    client: smtplib.SMTP
     if mode == "implicit":
-        client = smtplib.SMTP_SSL(
-            settings.smtp_host, settings.smtp_port, timeout=settings.smtp_timeout_seconds, context=context
-        )
+        client = smtplib.SMTP_SSL(host, settings.smtp_port, timeout=settings.smtp_timeout_seconds, context=context)
     else:
-        client = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=settings.smtp_timeout_seconds)
+        client = smtplib.SMTP(host, settings.smtp_port, timeout=settings.smtp_timeout_seconds)
 
     with client as session:
         if mode == "starttls":
