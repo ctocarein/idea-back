@@ -134,9 +134,7 @@ class TestResolveAccount:
     @pytest.mark.asyncio
     async def test_sans_email_est_une_erreur(self) -> None:
         svc = _service()
-        kind, uid = await svc._resolve_account(
-            "google", OAuthIdentity(email=None, full_name="A", email_verified=True)
-        )
+        kind, uid = await svc._resolve_account("google", OAuthIdentity(email=None, full_name="A", email_verified=True))
         assert (kind, uid) == ("error", None)
 
     @pytest.mark.asyncio

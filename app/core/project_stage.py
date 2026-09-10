@@ -38,9 +38,7 @@ class ProjectStage(str, Enum):
 # la calibration (PLAN_DE_TRAVAIL 2.3).
 STAGE_EXPECTATIONS: dict[ProjectStage, str] = {
     ProjectStage.IDEA: "Idée — rien n'est encore construit ni confronté au terrain.",
-    ProjectStage.VALIDATION: (
-        "Validation — le besoin est testé auprès de clients potentiels, sans produit livré."
-    ),
+    ProjectStage.VALIDATION: ("Validation — le besoin est testé auprès de clients potentiels, sans produit livré."),
     ProjectStage.MVP: "MVP — un premier produit existe, les usages démarrent.",
     ProjectStage.TRACTION: "Traction — le produit est en marché, avec des clients et des chiffres.",
     ProjectStage.SCALE: "Passage à l'échelle — croissance installée sur un modèle répétable.",

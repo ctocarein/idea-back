@@ -30,6 +30,7 @@ async def _skip_if_dismounted(client):
     if (await client.get("/api/v1/pitchsim/committees")).status_code == 404:
         pytest.skip("module `pitchsim` démonté (cf. app/api.py) — tests conservés, en veille")
 
+
 PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 

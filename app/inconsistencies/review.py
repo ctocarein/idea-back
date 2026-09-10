@@ -154,9 +154,7 @@ def _parse_decision(raw: str) -> Decision:
         pass
     if value in _DECISION_ALIASES:
         return _DECISION_ALIASES[value]
-    raise ReviewError(
-        f"Décision « {raw} » non comprise. Attendu : keep / drop (ou oui / non), ou vide si non tranché."
-    )
+    raise ReviewError(f"Décision « {raw} » non comprise. Attendu : keep / drop (ou oui / non), ou vide si non tranché.")
 
 
 def read_review(path: Path) -> dict[str, tuple[Decision, str]]:

@@ -145,8 +145,7 @@ def render_audit_html(audit: dict, *, client: str | None = None, reference: str 
     ]
     if stats["not_analyzable"]:
         tally.append(
-            f"<tr><td>Non analysables (dossier vide ou trop court)</td>"
-            f"<td>{stats['not_analyzable']}</td></tr>"
+            f"<tr><td>Non analysables (dossier vide ou trop court)</td><td>{stats['not_analyzable']}</td></tr>"
         )
     if stats["failed"]:
         tally.append(f"<tr><td>En échec technique</td><td>{stats['failed']}</td></tr>")

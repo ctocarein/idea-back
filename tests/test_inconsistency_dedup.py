@@ -147,9 +147,7 @@ class TestParsing:
         assert finding.explanation == "raison"
 
     def test_cles_anglaises_sont_acceptees(self) -> None:
-        finding = parse_finding(
-            {"type": "market", "quote_a": TARGET, "quote_b": PRICE, "severity": "low"}
-        )
+        finding = parse_finding({"type": "market", "quote_a": TARGET, "quote_b": PRICE, "severity": "low"})
         assert finding is not None
         assert finding.type is InconsistencyType.MARKET
         assert finding.severity is Severity.LOW

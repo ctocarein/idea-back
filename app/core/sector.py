@@ -137,9 +137,7 @@ SECTOR_GROUP_LABELS: dict[SectorGroup, str] = {
     SectorGroup.SERVICES_NUMERIQUE: "Services & numérique",
 }
 
-_GROUP_OF: dict[Sector, SectorGroup] = {
-    sector: group for group, sectors in SECTOR_GROUPS.items() for sector in sectors
-}
+_GROUP_OF: dict[Sector, SectorGroup] = {sector: group for group, sectors in SECTOR_GROUPS.items() for sector in sectors}
 
 
 def group_of(sector: Sector) -> SectorGroup | None:
@@ -167,6 +165,12 @@ def _normalize(value: str) -> str:
 # Alias historiques : texte libre saisi avant la fermeture du vocabulaire, plus les
 # clés « -tech » de la grille v2. Toute valeur absente ici retombe sur `AUTRE`, ce
 # qui est un signal à surveiller — pas une valeur de repli acceptable en régime.
+#
+# `fmt: off` — mise en page volontaire. Le formateur éclaterait cette table à une
+# entrée par ligne (une centaine de lignes) ; en colonnes, on lit d'un coup d'œil ce
+# qu'un secteur absorbe, et un alias manquant se repère. C'est une table de données,
+# pas du code : sa forme fait partie de son sens.
+# fmt: off
 _RAW_ALIASES: dict[Sector, tuple[str, ...]] = {
     Sector.AGRO: (
         "agritech", "agriculture", "agro", "agroalimentaire", "agro_alimentaire",
@@ -226,6 +230,7 @@ _RAW_ALIASES: dict[Sector, tuple[str, ...]] = {
     ),
     Sector.AUTRE: ("autre", "other", "divers", "non_precise", "n_a", "na"),
 }
+# fmt: on
 
 _ALIASES: dict[str, Sector] = {
     _normalize(alias): sector for sector, aliases in _RAW_ALIASES.items() for alias in aliases

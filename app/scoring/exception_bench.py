@@ -108,16 +108,27 @@ async def _score_case(provider: LLMProvider, case: dict, *, n_passes: int) -> Ca
         first_exc = next((r for r in raw if isinstance(r, Exception)), None)
         reason = str(first_exc) if first_exc else f"seulement {len(passes)} passe(s) valide(s)"
         return CaseResult(
-            case_id=case["id"], tags=tags, kept_passes=len(passes), confidence=0.0,
-            uncertain_axes=[], per_axis_spread={}, needs_review=True, consensus_axes={},
+            case_id=case["id"],
+            tags=tags,
+            kept_passes=len(passes),
+            confidence=0.0,
+            uncertain_axes=[],
+            per_axis_spread={},
+            needs_review=True,
+            consensus_axes={},
             error=reason,
         )
 
     cons = consensus(passes, AXIS_KEYS, EnsembleThresholds(), scale_max=SCALE_MAX)
     return CaseResult(
-        case_id=case["id"], tags=tags, kept_passes=cons.n_passes, confidence=cons.confidence,
-        uncertain_axes=cons.uncertain_axes, per_axis_spread=cons.per_axis_spread,
-        needs_review=cons.needs_human_review, consensus_axes=cons.axes,
+        case_id=case["id"],
+        tags=tags,
+        kept_passes=cons.n_passes,
+        confidence=cons.confidence,
+        uncertain_axes=cons.uncertain_axes,
+        per_axis_spread=cons.per_axis_spread,
+        needs_review=cons.needs_human_review,
+        consensus_axes=cons.axes,
     )
 
 
@@ -182,8 +193,7 @@ def _verdict(rate: float) -> str:
         return f"✅ {rate:.0%} ≤ {_HYPOTHESIS_MAX:.0%} — l'hypothèse §20.3 TIENT sur ce corpus."
     if rate <= _HYPOTHESIS_MAX * 2:
         return (
-            f"⚠️  {rate:.0%} > {_HYPOTHESIS_MAX:.0%} — au-dessus de l'hypothèse : "
-            "la charge évaluateur serait notable."
+            f"⚠️  {rate:.0%} > {_HYPOTHESIS_MAX:.0%} — au-dessus de l'hypothèse : la charge évaluateur serait notable."
         )
     return (
         f"🔴 {rate:.0%} — {rate / _HYPOTHESIS_MAX:.1f}× l'hypothèse : à ce niveau, "
@@ -196,8 +206,7 @@ def _print_aggregate(agg: Aggregate) -> None:
     print(f"\n=== {head} ===")
     print(f"  cas mesurés : {agg.n_cases_measured}/{agg.n_cases_total} · dimensions/cas : {len(AXIS_KEYS)}")
     print(
-        f"  TAUX D'EXCEPTION (dimension) : {agg.dimension_exception_rate:.1%}"
-        f"   ← vs hypothèse ≤ {_HYPOTHESIS_MAX:.0%}"
+        f"  TAUX D'EXCEPTION (dimension) : {agg.dimension_exception_rate:.1%}   ← vs hypothèse ≤ {_HYPOTHESIS_MAX:.0%}"
     )
     print(f"  projets routés vers l'humain : {agg.project_review_rate:.1%} (seuil prod : ≥1 axe incertain)")
     print(f"  confiance moyenne : {agg.mean_confidence}")
@@ -310,8 +319,12 @@ def main() -> int:
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"corpus": str(args.corpus), "model": getattr(provider, "model", "?"),
-                   "prompt_version": PROMPT_VERSION, "runs": [_serialize(a) for a in aggregates]}
+        payload = {
+            "corpus": str(args.corpus),
+            "model": getattr(provider, "model", "?"),
+            "prompt_version": PROMPT_VERSION,
+            "runs": [_serialize(a) for a in aggregates],
+        }
         args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\nRapport écrit : {args.out}")
 

@@ -208,11 +208,7 @@ def get_storage() -> ObjectStorage | None:
             public_endpoint,
             access_key=access.get_secret_value(),
             secret_key=secret.get_secret_value(),
-            secure=(
-                settings.minio_secure
-                if settings.minio_public_secure is None
-                else settings.minio_public_secure
-            ),
+            secure=(settings.minio_secure if settings.minio_public_secure is None else settings.minio_public_secure),
             region=settings.minio_region or "us-east-1",
             http_client=http_client,
         )

@@ -427,9 +427,7 @@ async def _detect(
             )
             context = await _ask(provider, context_prompt, sem, counter)
         if french:
-            prompts = [
-                build_v2cfr(**common, group=group, context=context) for group in V2CFR_GROUPS
-            ]
+            prompts = [build_v2cfr(**common, group=group, context=context) for group in V2CFR_GROUPS]
         else:
             prompts = [
                 build_inconsistency_prompt(
@@ -572,8 +570,7 @@ async def run(
     total_planted = sum(len(c.get("corrige", [])) for c in cases)
     # La version de prompt figure dans l'en-tête : une mesure sans elle n'est pas rejouable.
     print(
-        f"Banc contradictions · modèle {model} · température {effective_temp}"
-        f" · prompt {INCONSISTENCY_PROMPT_VERSION}"
+        f"Banc contradictions · modèle {model} · température {effective_temp} · prompt {INCONSISTENCY_PROMPT_VERSION}"
     )
     print(f"Corpus : {corpus_path.name} · {len(cases)} cas · {total_planted} contradictions plantées")
 
@@ -636,10 +633,7 @@ async def run(
     print(f"  {'variante':<10}{'détect. moy':>13}{'faux pos. moy':>15}{'appels':>9}   par run")
     for row in summary:
         detail = " · ".join(f"{d}d/{f}fp" for d, f in row["per_run"])
-        print(
-            f"  {row['variant']:<10}{row['detected']:>13}{row['false_pos']:>15}"
-            f"{row['calls']:>9}   {detail}"
-        )
+        print(f"  {row['variant']:<10}{row['detected']:>13}{row['false_pos']:>15}{row['calls']:>9}   {detail}")
     print()
     print(f"  Rappel : {total_planted} contradictions plantées au total.")
     print("  L'appariement détection <-> corrigé reste un JUGEMENT HUMAIN : le nombre de")
@@ -658,9 +652,7 @@ def main() -> int:
     parser.add_argument("--case", dest="only", default=None)
     parser.add_argument("--raw", action="store_true")
     parser.add_argument("--runs", type=int, default=1, help="répétitions par variante (mesure bruitée)")
-    parser.add_argument(
-        "--no-context", action="store_true", help="désactive la passe pays/devise (v2c seulement)"
-    )
+    parser.add_argument("--no-context", action="store_true", help="désactive la passe pays/devise (v2c seulement)")
     parser.add_argument("--no-dedup", action="store_true", help="désactive la déduplication des constats")
     args = parser.parse_args()
     variants = list(VARIANTS) if args.variant == "all" else args.variant.split(",")

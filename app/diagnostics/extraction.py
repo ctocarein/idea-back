@@ -81,10 +81,7 @@ def _sector_options() -> list[dict]:
     `SECTOR_HINTS` sert deux fois : ici pour guider le classement, et côté front
     pour aider le porteur quand on lui demande de trancher.
     """
-    return [
-        {"key": sector.value, "label": SECTOR_LABELS[sector], "hint": SECTOR_HINTS[sector]}
-        for sector in Sector
-    ]
+    return [{"key": sector.value, "label": SECTOR_LABELS[sector], "hint": SECTOR_HINTS[sector]} for sector in Sector]
 
 
 def _parse_sector(raw: dict, model: str, prompt_version: str) -> SectorProposal:

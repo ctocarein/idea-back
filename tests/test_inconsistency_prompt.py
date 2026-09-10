@@ -110,9 +110,7 @@ class TestContexte:
         assert "pays indéterminé" in _prompt(context={"country": None})
 
     def test_le_contexte_detecte_est_injecte_avec_son_repere(self) -> None:
-        prompt = _prompt(
-            context={"country": "France", "currency": "EUR", "modest_household_income": "1200 EUR"}
-        )
+        prompt = _prompt(context={"country": "France", "currency": "EUR", "modest_household_income": "1200 EUR"})
         assert "pays = France" in prompt
         assert "devise = EUR" in prompt
         assert "1200 EUR" in prompt

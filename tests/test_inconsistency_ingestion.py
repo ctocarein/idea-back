@@ -85,9 +85,7 @@ class TestCsv:
 
     def test_encodage_windows_cp1252(self, tmp_path: Path) -> None:
         # Cas fréquent : un export Excel français n'est pas en UTF-8.
-        path = self._write(
-            tmp_path, _csv([["id", "description"], ["A-1", f"{LONG} Café"]]), encoding="cp1252"
-        )
+        path = self._write(tmp_path, _csv([["id", "description"], ["A-1", f"{LONG} Café"]]), encoding="cp1252")
         result = load_csv(path)
         assert "Café" in result.dossiers[0].narrative
 

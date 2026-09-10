@@ -8,7 +8,10 @@ fait (DROP SCHEMA public CASCADE → base vierge → upgrade head).
 
 Sans `TEST_DATABASE_URL`, le test est ignoré (pas de Postgres jetable).
 
-Lancement : `TEST_DATABASE_URL=postgresql://ideaxion:ideaxion@localhost:5432/ideaxion uv run pytest tests/integration/test_migrations.py`
+Lancement :
+
+    TEST_DATABASE_URL=postgresql://ideaxion:ideaxion@localhost:5432/ideaxion \
+        uv run pytest tests/integration/test_migrations.py
 """
 
 from __future__ import annotations
@@ -66,9 +69,10 @@ def test_upgrade_head_on_empty_database() -> None:
     # doivent PAS collisionner (DuplicateColumn/DuplicateTable) — c'est ce qu'on prouve.
     asyncio.run(_reset_schema(async_url))
 
-    from alembic import command
     from alembic.config import Config
     from alembic.script import ScriptDirectory
+
+    from alembic import command
 
     cfg = Config(str(_REPO_ROOT / "alembic.ini"))
     # script_location est relatif dans le .ini ; on l'ancre en absolu (CWD indépendant).

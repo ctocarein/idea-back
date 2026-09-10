@@ -74,9 +74,7 @@ class OAuthService:
 
     # --- 2. Retour fournisseur : renvoie l'URL FRONT à charger ------------
 
-    async def handle_callback(
-        self, provider: str, *, code: str | None, state: str | None, error: str | None
-    ) -> str:
+    async def handle_callback(self, provider: str, *, code: str | None, state: str | None, error: str | None) -> str:
         raw_state = await self.redis.getdel(f"oauth:state:{state}") if state else None
         if raw_state is None:
             # `state` inconnu/expiré → on ne connaît pas la destination front : repli sur l'origine publique.
@@ -92,9 +90,7 @@ class OAuthService:
             return self._front_error(front_redirect, "oauth_failed")
 
         try:
-            identity = await fetch_identity(
-                provider, code=code, redirect_uri=self._backend_callback(provider)
-            )
+            identity = await fetch_identity(provider, code=code, redirect_uri=self._backend_callback(provider))
         except Exception:
             return self._front_error(front_redirect, "oauth_failed")
 
@@ -128,9 +124,7 @@ class OAuthService:
 
     # --- Résolution du compte (créer / relier / conflit) ------------------
 
-    async def _resolve_account(
-        self, provider: str, identity: OAuthIdentity
-    ) -> tuple[str, UUID | None]:
+    async def _resolve_account(self, provider: str, identity: OAuthIdentity) -> tuple[str, UUID | None]:
         if not identity.email:
             return ("error", None)
         email = identity.email.lower()
