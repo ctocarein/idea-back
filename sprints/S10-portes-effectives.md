@@ -37,7 +37,6 @@ un dispositif qui se croit en place, et que personne ne vérifie.
 
 ### ⬜ To Do
 
-- **IDX-OPS-24 ★** Refermer les portes de la CI `[5]` — 9 erreurs `mypy` ([`core/email.py:59`](../app/core/email.py), [`diagnostics/draft_repository.py:88`](../app/diagnostics/draft_repository.py), `exception_bench`, `contradiction_bench`) et 14 fichiers non formatés. **Rien ne peut être livré tant que ce n'est pas vert** : c'est la première story, pas la dernière. Les deux erreurs hors bancs sont réelles (`SMTP(str | None)`, `Result.rowcount`), pas cosmétiques.
 - **IDX-OPS-25 ★** Livrer le lot sur staging `[5]` — push, `alembic upgrade head` (`0022`→`0026`), puis **vérification du backfill sur données réelles** : `0023` recalcule chaque `ScoreRun.overall`, `0026` recalcule chaque verdict. Contrôles A1.1 et A1.2 de `SPEC_AUDIT` : la même paire (projet, run) doit afficher le même nombre en base, en API et à l'écran, sur un secteur **calibré**.
 - **IDX-SCORING-06 ★** Cas adverses `[3]` — `SPEC_AUDIT` AT.4 : trois dossiers de test (hors-sujet, quasi vide, verbeux sans contenu) ⇒ scores bas, dimensions « à compléter », `needs_review` déclenché. **C'est la seule mesure de qualité du scoring qui ne dépende pas du golden set** — donc la seule exécutable maintenant. C'est aussi le mode d'échec documenté de la notation automatique : des systèmes à fort accord humain-machine échouent précisément là.
 - **IDX-SCORING-07** Brancher `make calibrate` dans la CI `[2]` — la porte existe, tourne, et n'est appelée nulle part ([`ci.yml`](../.github/workflows/ci.yml) lance ruff, mypy, pytest). Sortie 0 sur jeu vide : l'ajouter ne casse rien aujourd'hui et protège dès le premier cas noté.
@@ -46,6 +45,10 @@ un dispositif qui se croit en place, et que personne ne vérifie.
 ### 🔗 Front — suivi dans `idea-front`
 
 - **Règle d'affichage du verdict** `[5]` — le back sert `admissible` / `blockingAxes` depuis `949b8be`, **aucune surface ne les lit**. Forme retenue : verdict d'abord, score ensuite et explicitement cadré comme non interprétable en l'état, puis les `guiding_questions` de la dimension bloquante — elles sont déjà en base. ⚠️ **Décision produit préalable** : c'est la phrase la plus dure que ce produit dira jamais, la formulation compte plus que la mise en page.
+
+### ✅ Done
+
+- **IDX-OPS-24 ★** Refermer les portes de la CI `[5]` — `140f095` (types) + `cc74373` (format/lint). Les quatre portes sont vertes : `ruff check`, `ruff format --check`, `mypy app`, `pytest`. Deux des neuf erreurs `mypy` étaient de vraies fragilités : `_deliver` passait `smtp_host` (`str | None`) à `smtplib.SMTP` — l'invariant tenait à l'exécution mais rien ne l'énonçait, et le corriger en a démasqué une seconde cachée derrière ; `purge_stale` lisait `rowcount` sur un `Result`, qui ne le porte pas. Dans `contradiction_bench`, `prompts` désignait une liste dans deux branches et un dict dans une troisième, au sein de la même fonction.
 
 ### ✅ Done (entré dans ce sprint depuis les corrections d'audit)
 
