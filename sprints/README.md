@@ -12,8 +12,12 @@ le périmètre et les critères d'acceptation détaillés dans `GUIDE.md`.
 | [S4](S4-pitch-simulator.md) | Simulateur de pitch « Le Comité » (PITCH, 4A) | 28 | ✅ |
 | [S5](S5-mentors-admin.md) | Mentors & Admin (MENTOR, ADMIN, OPP-02) | 36 | ✅ |
 | [S6](S6-instrumentation-ops.md) | Instrumentation, sécurité, RGPD, prod (INSTRUM, OPS) | 31 | ✅ |
+| [S7](S7-detecteur-incoherences.md) | Détecteur d'incohérences industrialisé | 27 | ✅ |
+| [S8](S8-livrable-audit.md) | Le livrable client (RAPPORT) | 24 | ✅ |
+| [S9](S9-organe-partage.md) | L'organe partagé : le détecteur nourrit le porteur (MEM) | 22 | ✅ |
+| [S10](S10-portes-effectives.md) | Ce qui est écrit devient effectif (OPS, SCORING, MEM) | 20 | 🟡 |
 
-**Total backend MVP ≈ 178 pts** (hors stories front DS/DASH suivies dans `idea-front`).
+**Total backend MVP ≈ 178 pts** sur S1–S6 (hors stories front DS/DASH suivies dans `idea-front`).
 
 ## Rituels (rappel GUIDE §2.3)
 Planning (lundi J1) · Daily (15 min) · Refinement (milieu) · Review/démo (vendredi J10) · Rétro.
