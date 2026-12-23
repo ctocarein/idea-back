@@ -39,7 +39,9 @@ STRONG_THRESHOLD = 8
 # (10 dimensions sur 12) : un rappel les référençant dirait « tu devais apprendre X » en
 # renvoyant vers rien. Couverture partielle ASSUMÉE — préférable à un rappel vers du vide.
 # L'élargissement, après SPEC_LEVIERS_V2, est un changement de cette constante, pas de code.
-ROUTABLE_LEVERS = ("document", "mentor")
+# `mentor` en est sorti au lot 0 de la V2 : le routeur `mentors` est démonté, un rappel
+# « fais-toi accompagner » renverrait vers une place de marché qui n'existe plus.
+ROUTABLE_LEVERS = ("document",)
 
 
 async def handle_send_email(payload: dict[str, Any]) -> None:

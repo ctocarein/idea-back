@@ -60,6 +60,19 @@ def test_only_unroutable_levers_produces_no_reminder() -> None:
     assert _pick(actions) is None
 
 
+def test_mentor_lever_no_longer_produces_a_reminder() -> None:
+    """D10 Équipe porte le levier `mentor` : depuis le démontage du mentorat, plus de rappel.
+
+    Le levier reste dans la grille (la grille ne se modifie pas en place) ; c'est le
+    routage du rappel qui cesse de le suivre, comme pour `academy` et `pitchsim`.
+    """
+    scores = dict.fromkeys(AXIS_KEYS, 9)
+    scores["d10"] = 0  # mentor
+    actions = derive_next_actions(AXES, scores, CATEGORY_WEIGHTS, "agro", scale_max=SCALE_MAX)
+    assert [a["lever_type"] for a in actions] == ["mentor"]
+    assert _pick(actions) is None
+
+
 def test_no_actions_produces_no_reminder() -> None:
     # Projet fort partout → aucune action → aucun rappel.
     strong = dict.fromkeys(AXIS_KEYS, SCALE_MAX)

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from structlog.testing import capture_logs
 
 from app.core.errors import ConflictError, ValidationAppError
 from app.iam.models import AccountStatus
@@ -161,3 +162,35 @@ class TestRedirectGuard:
         svc = _service()
         with pytest.raises(ValidationAppError):
             svc._assert_allowed_redirect("http://evil.example/api/auth/oauth/callback")
+
+
+class TestCallbackFailure:
+    @pytest.mark.asyncio
+    async def test_echec_fournisseur_est_journalise_sans_le_message(self, monkeypatch) -> None:
+        """L'échec du fournisseur n'est plus avalé en silence (lot 0 V2).
+
+        Le porteur reçoit toujours `oauth_failed` ; le journal porte le fournisseur et le
+        TYPE d'erreur, jamais son message, qui peut contenir un jeton ou une réponse brute.
+        """
+        svc = _service()
+        front = "http://localhost:3000/api/auth/oauth/callback"
+        await svc.redis.set("oauth:state:st-1", json.dumps({"provider": "google", "redirect_uri": front}))
+
+        async def _boom(*_args, **_kwargs):
+            raise TimeoutError("secret-token-in-message")
+
+        monkeypatch.setattr("app.iam.oauth_service.fetch_identity", _boom)
+
+        with capture_logs() as logs:
+            url = await svc.handle_callback("google", code="abc", state="st-1", error=None)
+
+        assert url == f"{front}?error=oauth_failed"
+        assert logs == [
+            {
+                "event": "oauth_identity_failed",
+                "provider": "google",
+                "error": "TimeoutError",
+                "log_level": "warning",
+            }
+        ]
+        assert "secret-token-in-message" not in json.dumps(logs)

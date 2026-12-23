@@ -17,10 +17,8 @@ PROTECTED_GET = [
     "/api/v1/admin/learning-dashboard",
     "/api/v1/admin/jobs",
     "/api/v1/admin/jobs/stats",
-    "/api/v1/admin/mentor-applications",
     "/api/v1/admin/scoring/grids",
     "/api/v1/reports",
-    "/api/v1/mentors",
     "/api/v1/me/export",
 ]
 
@@ -30,7 +28,6 @@ ADMIN_ONLY_GET = [
     "/api/v1/admin/audit-logs",
     "/api/v1/admin/learning-dashboard",
     "/api/v1/admin/jobs",
-    "/api/v1/admin/mentor-applications",
     "/api/v1/admin/scoring/grids",
 ]
 

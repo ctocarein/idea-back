@@ -1,10 +1,24 @@
-"""Onboarding mentor (MENTOR-01) : candidature → approbation admin → activation → login."""
+"""Onboarding mentor (MENTOR-01) : candidature → approbation admin → activation → login.
+
+Le routeur `mentors` est DÉMONTÉ au lot 0 de la V2 (cf. `app/api.py`) : candidature publique
+et place de marché sans réseau pour y répondre. Même méthode que `pitchsim` : ces tests
+restent, ignorés tant que les routes ne répondent pas, et se réactivent seuls si le routeur
+est remonté.
+"""
 
 from __future__ import annotations
 
 import pytest
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+async def _skip_if_dismounted(client):
+    # On interroge l'API réelle : seule vérification qui ne peut pas se désynchroniser de
+    # ce qui est effectivement monté. Sans auth, une route montée répond 401, pas 404.
+    if (await client.get("/api/v1/mentors")).status_code == 404:
+        pytest.skip("module `mentors` démonté (cf. app/api.py) — tests conservés, en veille")
 
 
 async def _staff_headers(email: str, role) -> dict:

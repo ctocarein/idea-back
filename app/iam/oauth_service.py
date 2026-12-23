@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.audit.service import AuditService
 from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
+from app.core.logging import get_logger
 from app.core.security import generate_opaque_token, hash_password
 from app.iam.models import AccountStatus, Role
 from app.iam.oauth_providers import (
@@ -36,6 +37,8 @@ from app.iam.oauth_providers import (
 from app.iam.repository import UserRepository
 from app.iam.schemas import TokenPair
 from app.iam.service import AuthService
+
+logger = get_logger("iam.oauth")
 
 _STATE_TTL = 600  # 10 min : le temps d'un aller-retour de consentement
 _CODE_TTL = 300  # 5 min : le front échange le code juste après le retour
@@ -91,7 +94,11 @@ class OAuthService:
 
         try:
             identity = await fetch_identity(provider, code=code, redirect_uri=self._backend_callback(provider))
-        except Exception:
+        except Exception as exc:
+            # Le porteur voit « oauth_failed » quoi qu'il arrive ; l'exploitation, elle, doit
+            # savoir POURQUOI (fournisseur en panne, secret expiré, code rejoué). Le type
+            # d'erreur suffit : le message peut porter un jeton ou une réponse du fournisseur.
+            logger.warning("oauth_identity_failed", provider=provider, error=type(exc).__name__)
             return self._front_error(front_redirect, "oauth_failed")
 
         kind, user_id = await self._resolve_account(provider, identity)
